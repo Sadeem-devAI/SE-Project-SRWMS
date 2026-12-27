@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRWMS - Service Request & Work Order Management System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background: #f4f6f9; color: #222; }
+    header { background: #1e3a8a; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+    header h1 { font-size: 20px; }
+    nav button { background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px; margin-left: 6px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+    nav button.active, nav button:hover { background: #fff; color: #1e3a8a; font-weight: bold; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    h2 { margin-bottom: 14px; color: #1e3a8a; font-size: 18px; }
+    label { display: block; margin: 10px 0 4px; font-weight: bold; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+    textarea { resize: vertical; min-height: 70px; }
+    .btn { background: #1e3a8a; color: #fff; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; margin-top: 12px; font-size: 14px; }
+    .btn:hover { background: #162d6b; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; margin-top: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #eef2ff; color: #1e3a8a; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; color: #fff; }
+    .open { background: #d97706; }
+    .progress { background: #2563eb; }
+    .completed { background: #16a34a; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: #eef2ff; padding: 14px; border-radius: 6px; text-align: center; }
+    .stat-box h3 { font-size: 24px; color: #1e3a8a; }
+    .stat-box p { font-size: 13px; color: #444; }
+    .msg { margin-top: 10px; padding: 10px; border-radius: 5px; background: #dcfce7; color: #166534; display: none; font-size: 14px; }
+    footer { text-align: center; padding: 16px; color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SRWMS Prototype</h1>
+  <nav>
+    <button class="active" onclick="showTab('login', this)">Login</button>
+    <button onclick="showTab('submit', this)">Submit Request</button>
+    <button onclick="showTab('track', this)">Track Status</button>
+    <button onclick="showTab('manager', this)">Manager Dashboard</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN SECTION -->
+  <div id="login" class="section active card">
+    <h2>User Login</h2>
+    <label>Email</label>
+    <input type="email" id="loginEmail" placeholder="e.g. sadeem@company.com" value="customer@mail.com" />
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="Enter password" value="123456" />
+    <label>Role</label>
+    <select id="loginRole">
+      <option value="Customer">Customer</option>
+      <option value="Manager">Manager</option>
+      <option value="Technician">Technician</option>
+    </select>
+    <button class="btn" onclick="doLogin()">Login</button>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+
+  <!-- SUBMIT REQUEST SECTION -->
+  <div id="submit" class="section card">
+    <h2>Submit New Service Request</h2>
+    <label>Request Title</label>
+    <input type="text" id="reqTitle" placeholder="e.g. Office AC not cooling" />
+    <label>Category</label>
+    <select id="reqCat">
+      <option>Electrical</option>
+      <option>HVAC / AC</option>
+      <option>IT / Network</option>
+      <option>Plumbing</option>
+    </select>
+    <label>Priority</label>
+    <select id="reqPriority">
+      <option>High</option>
+      <option>Medium</option>
+      <option>Low</option>
+    </select>
+    <label>Description</label>
+    <textarea id="reqDesc" placeholder="Describe the problem briefly..."></textarea>
+    <button class="btn" onclick="submitRequest()">Submit Request</button>
+    <div id="submitMsg" class="msg"></div>
+  </div>
+
+  <!-- TRACK STATUS SECTION -->
+  <div id="track" class="section card">
+    <h2>Track Complaint Status</h2>
+    <label>Enter Ticket ID</label>
+    <input type="text" id="trackId" placeholder="e.g. SR-101" />
+    <button class="btn" onclick="trackRequest()">Check Status</button>
+    <div id="trackResult" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- MANAGER DASHBOARD SECTION -->
+  <div id="manager" class="section card">
+    <h2>Manager Dashboard (All Service Requests)</h2>
+    <div class="stats">
+      <div class="stat-box"><h3 id="statTotal">0</h3><p>Total Requests</p></div>
+      <div class="stat-box"><h3 id="statOpen">0</h3><p>Open / Pending</p></div>
+      <div class="stat-box"><h3 id="statProgress">0</h3><p>In Progress</p></div>
+      <div class="stat-box"><h3 id="statDone">0</h3><p>Completed</p></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Technician</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="reqTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>Service Request and Work Order Management System (SRWMS) — SEN 1002 Prototype</footer>
+
+<script>
+  let requests = [
+    { id: "SR-101", title: "AC not cooling in Room 204", category: "HVAC / AC", priority: "High", tech: "Ahmed", status: "In Progress" },
+    { id: "SR-102", title: "Wi-Fi router disconnected", category: "IT / Network", priority: "Medium", tech: "Unassigned", status: "Open" },
+    { id: "SR-103", title: "Main hall light flickering", category: "Electrical", priority: "Low", tech: "Bilal", status: "Completed" }
+  ];
+
+  function showTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (tabId === 'manager') renderTable();
+  }
+
+  function doLogin() {
+    const role = document.getElementById('loginRole').value;
+    const msg = document.getElementById('loginMsg');
+    msg.style.display = 'block';
+    msg.textContent = "Logged in successfully as " + role + "!";
+  }
+
+  function submitRequest() {
+    const title = document.getElementById('reqTitle').value.trim();
+    const cat = document.getElementById('reqCat').value;
+    const priority = document.getElementById('reqPriority').value;
+    if (!title) { alert("Please enter a request title."); return; }
+
+    const newId = "SR-" + (101 + requests.length);
+    requests.push({ id: newId, title: title, category: cat, priority: priority, tech: "Unassigned", status: "Open" });
+
+    const msg = document.getElementById('submitMsg');
+    msg.style.display = 'block';
+    msg.textContent = "Request submitted! Your Ticket ID is: " + newId;
+    document.getElementById('reqTitle').value = "";
+    document.getElementById('reqDesc').value = "";
+  }
+
+  function trackRequest() {
+    const id = document.getElementById('trackId').value.trim().toUpperCase();
+    const found = requests.find(r => r.id === id);
+    const out = document.getElementById('trackResult');
+    if (!found) {
+      out.innerHTML = "<p style='color:red;'>Ticket ID not found. Try SR-101, SR-102, or SR-103.</p>";
+      return;
+    }
+    const cls = found.status === "Open" ? "open" : found.status === "In Progress" ? "progress" : "completed";
+    out.innerHTML = `
+      <table>
+        <tr><th>Ticket ID</th><td>${found.id}</td></tr>
+        <tr><th>Title</th><td>${found.title}</td></tr>
+        <tr><th>Category</th><td>${found.category}</td></tr>
+        <tr><th>Priority</th><td>${found.priority}</td></tr>
+        <tr><th>Assigned Tech</th><td>${found.tech}</td></tr>
+        <tr><th>Status</th><td><span class="badge ${cls}">${found.status}</span></td></tr>
+      </table>`;
+  }
+
+  function updateStatus(index, newStatus) {
+    requests[index].status = newStatus;
+    if (requests[index].tech === "Unassigned") requests[index].tech = "Ahmed";
+    renderTable();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('reqTable');
+    tbody.innerHTML = "";
+    let open = 0, prog = 0, done = 0;
+
+    requests.forEach((r, i) => {
+      if (r.status === "Open") open++;
+      else if (r.status === "In Progress") prog++;
+      else done++;
+
+      const cls = r.status === "Open" ? "open" : r.status === "In Progress" ? "progress" : "completed";
+      tbody.innerHTML += `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.title}</td>
+          <td>${r.category}</td>
+          <td>${r.priority}</td>
+          <td>${r.tech}</td>
+          <td><span class="badge ${cls}">${r.status}</span></td>
+          <td>
+            <button class="btn btn-sm" onclick="updateStatus(${i}, 'In Progress')">Assign/Start</button>
+            <button class="btn btn-sm" style="background:#16a34a;" onclick="updateStatus(${i}, 'Completed')">Complete</button>
+          </td>
+        </tr>`;
+    });
+
+    document.getElementById('statTotal').textContent = requests.length;
+    document.getElementById('statOpen').textContent = open;
+    document.getElementById('statProgress').textContent = prog;
+    document.getElementById('statDone').textContent = done;
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
